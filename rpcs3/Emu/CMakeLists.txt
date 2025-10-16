@@ -87,6 +87,13 @@ if(APPLE)
     )
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    target_sources(rpcs3_emu PRIVATE
+        ../../Utilities/IOSFilesystem.mm
+        IOSVFSDevice.mm
+    )
+endif()
+
 target_include_directories(rpcs3_emu PUBLIC "${CMAKE_SOURCE_DIR}")
 
 set_source_files_properties("../../Utilities/JITLLVM.cpp" "../../Utilities/JITASM.cpp" PROPERTIES
