@@ -1,7 +1,18 @@
 # Building
 
-Only Windows and Linux are officially supported for building. However, various other platforms are capable of building RPCS3.
+Only Windows and Linux are officially supported for building. However, various other platforms are capable of building RPCS3, including macOS, BSD, and iOS.
 Other instructions may be found [here](https://wiki.rpcs3.net/index.php?title=Building).
+
+## Platform-Specific Documentation
+
+- **Windows** - See [Windows Setup](#windows-10-or-later) below
+- **Linux** - See [Linux Setup](#linux) below  
+- **iOS/iPadOS** - See [docs/ios/](docs/ios/) for comprehensive iOS-specific documentation:
+  - [Build Requirements](docs/ios/BUILD_REQUIREMENTS.md)
+  - [Environment Setup](docs/ios/ENVIRONMENT_SETUP.md)
+  - [Debugging Workflows](docs/ios/DEBUGGING.md)
+  - [Platform Caveats](docs/ios/PLATFORM_CAVEATS.md)
+  - [Architecture Overview](docs/ios/ARCHITECTURE.md)
 
 ## Setup your environment
 
@@ -189,3 +200,77 @@ If compiling for ARM, pass the flag `-DUSE_NATIVE_INSTRUCTIONS=OFF` to the first
 
 When using GDB, configure it to ignore SIGSEGV signal (`handle SIGSEGV nostop noprint`).
 If desired, use the various build options in [CMakeLists](https://github.com/RPCS3/rpcs3/blob/master/CMakeLists.txt).
+
+### iOS/iPadOS
+
+**Prerequisites:**
+- macOS 13.0+ with Xcode 15.0+
+- iOS device running iOS 15.0+ (iOS 16.0+ recommended)
+- Apple Developer account (free or paid)
+- Qt 6.10.0 for iOS
+- CMake 3.28.0+
+
+**Quick Start:**
+
+1. **Install dependencies via Homebrew:**
+   ```bash
+   brew install cmake ninja pkg-config python@3.11
+   ```
+
+2. **Set up Qt6 for iOS:**
+   ```bash
+   export Qt6_ROOT="$HOME/Qt/6.10.0/ios"
+   ```
+
+3. **Configure CMake for iOS:**
+   ```bash
+   cmake -B build-ios -G Xcode \
+       -DCMAKE_SYSTEM_NAME=iOS \
+       -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+       -DCMAKE_OSX_ARCHITECTURES=arm64 \
+       -DQt6_ROOT="$Qt6_ROOT" \
+       -DUSE_VULKAN=ON \
+       -DUSE_SYSTEM_MVK=OFF \
+       -DUSE_SDL=ON \
+       -DUSE_FAUDIO=ON \
+       -DUSE_DISCORD_RPC=OFF \
+       -DUSE_LIBEVDEV=OFF \
+       -DUSE_NATIVE_INSTRUCTIONS=OFF
+   ```
+
+4. **Open in Xcode and build:**
+   ```bash
+   open build-ios/rpcs3.xcodeproj
+   ```
+   - Select your iOS device as the target
+   - Configure code signing in project settings
+   - Build and run (⌘R)
+
+**Important Notes:**
+
+- **JIT Limitations**: iOS restricts JIT compilation. On non-jailbroken devices, you'll need to enable JIT via:
+  - AltStore's "Enable JIT" feature, or
+  - Xcode debugger attachment, or  
+  - iOS 16+ Developer Mode with debugserver
+  
+  Without JIT, RPCS3 will use interpreters (significantly slower but functional).
+
+- **Firmware Installation**: PS3 firmware must be installed via the app:
+  - Download PS3UPDAT.PUP from PlayStation's official site
+  - Transfer to device via Files app, AirDrop, or iTunes file sharing
+  - Install via Tools > Install Firmware in RPCS3
+
+- **Storage Management**: Games and saves are stored in the app's Documents directory (accessible via Files app).
+
+- **Controller Support**: 
+  - MFi controllers work natively
+  - DualShock 4 and DualSense supported via Bluetooth (iOS 13+/14.5+)
+  - Xbox controllers supported via Bluetooth (iOS 13+)
+  - Touch controls available with on-screen overlay
+
+**For detailed iOS documentation, see:**
+- [Build Requirements](docs/ios/BUILD_REQUIREMENTS.md) - Complete requirements and setup
+- [Environment Setup](docs/ios/ENVIRONMENT_SETUP.md) - Firmware, storage, controllers
+- [Debugging](docs/ios/DEBUGGING.md) - LLDB, Instruments, profiling
+- [Platform Caveats](docs/ios/PLATFORM_CAVEATS.md) - Known limitations and workarounds
+- [Architecture](docs/ios/ARCHITECTURE.md) - Metal backend, input/audio systems
