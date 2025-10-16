@@ -85,6 +85,13 @@ if(APPLE)
     target_sources(rpcs3_emu PRIVATE
         ../../darwin/util/sysinfo_darwin.mm
     )
+    # Add iOS-specific platform files when building for iOS
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR IOS)
+        target_sources(rpcs3_emu PRIVATE
+            ../../ios/util/platform_ios.mm
+        )
+        target_compile_definitions(rpcs3_emu PRIVATE IOS_PLATFORM=1)
+    endif()
 endif()
 
 target_include_directories(rpcs3_emu PUBLIC "${CMAKE_SOURCE_DIR}")
