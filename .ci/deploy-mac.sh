@@ -31,6 +31,12 @@ rm -rf "rpcs3.app/Contents/Frameworks/QtPdf.framework" \
 
 ../../.ci/optimize-mac.sh rpcs3.app
 
+PRIVACY_MANIFEST="../../darwin/PrivacyInfo.xcprivacy"
+if [ -f "$PRIVACY_MANIFEST" ]; then
+    mkdir -p "rpcs3.app/Contents/Resources"
+    install -m 0644 "$PRIVACY_MANIFEST" "rpcs3.app/Contents/Resources/PrivacyInfo.xcprivacy"
+fi
+
 # Need to do this rename hack due to case insensitive filesystem
 mv rpcs3.app RPCS3_.app
 mv RPCS3_.app RPCS3.app
@@ -39,8 +45,41 @@ mv RPCS3_.app RPCS3.app
 install_name_tool -delete_rpath /usr/local/lib RPCS3.app/Contents/MacOS/rpcs3
 #-delete_rpath /usr/local/Cellar/sdl3/3.2.8/lib
 
+SIGN_IDENTITY="${MACOS_SIGN_IDENTITY:--}"
+ENTITLEMENTS_PATH="../../darwin/RPCS3.entitlements"
+
+if [ -n "${MACOS_PROVISION_PROFILE_BASE64:-}" ]; then
+    PROFILE_PATH="$(mktemp "/tmp/rpcs3-provision-XXXXXX.mobileprovision")"
+    python3 - "$PROFILE_PATH" <<'PY'
+import base64
+import os
+import sys
+
+data = os.environ.get("MACOS_PROVISION_PROFILE_BASE64", "").strip()
+if not data:
+    sys.exit(0)
+with open(sys.argv[1], "wb") as fh:
+    fh.write(base64.b64decode(data))
+PY
+    install -m 0644 "$PROFILE_PATH" "RPCS3.app/Contents/embedded.provisionprofile"
+    rm -f "$PROFILE_PATH"
+fi
+
+CODESIGN_COMMON_ARGS="--force --deep --options=runtime --timestamp"
+if [ -f "$ENTITLEMENTS_PATH" ]; then
+    codesign $CODESIGN_COMMON_ARGS --entitlements "$ENTITLEMENTS_PATH" --sign "$SIGN_IDENTITY" RPCS3.app
+else
+    codesign $CODESIGN_COMMON_ARGS --sign "$SIGN_IDENTITY" RPCS3.app
+fi
+
+codesign --verify --deep --strict RPCS3.app
+
+dsymutil RPCS3.app/Contents/MacOS/rpcs3 -o RPCS3.app.dSYM
+
+SYMBOLS_ARCHIVE="$BUILD_ARTIFACTSTAGINGDIRECTORY/rpcs3-v${COMM_TAG}-${COMM_COUNT}-${COMM_HASH}_macos.dSYM.7z"
+"/opt/homebrew/bin/7z" a -mx9 "$SYMBOLS_ARCHIVE" RPCS3.app.dSYM
+
 # NOTE: "--deep" is deprecated
-codesign --deep -fs - RPCS3.app
 
 echo "[InternetShortcut]" > Quickstart.url
 echo "URL=https://rpcs3.net/quickstart" >> Quickstart.url
