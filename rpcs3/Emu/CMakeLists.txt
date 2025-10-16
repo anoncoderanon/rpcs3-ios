@@ -84,6 +84,18 @@ target_sources(rpcs3_emu PRIVATE
 if(APPLE)
     target_sources(rpcs3_emu PRIVATE
         ../../darwin/util/sysinfo_darwin.mm
+        RSX/Metal/MTLGSRender.mm
+        RSX/Metal/MTLDevice.mm
+        RSX/Metal/MTLCommandQueue.mm
+        RSX/Metal/MTLResourceManager.mm
+        RSX/Metal/MTLSwapchain.mm
+        RSX/Metal/MTLFormats.mm
+    )
+
+    target_link_libraries(rpcs3_emu PRIVATE
+        "-framework Metal"
+        "-framework QuartzCore"
+        "-framework AppKit"
     )
 endif()
 
