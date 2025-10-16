@@ -33,6 +33,13 @@ Check our friendly [quickstart](https://rpcs3.net/quickstart) guide to make sure
 
 Don't forget to have your graphics driver up to date and to install the [Visual C++ Redistributable Packages for Visual Studio 2022](https://aka.ms/vs/17/release/VC_redist.x64.exe) if you are a Windows user.
 
+## Release & Compliance Resources
+
+- [Release Checklist](docs/RELEASE-CHECKLIST.md)
+- [App Store Compliance Guide](docs/APPLE-APP-STORE-COMPLIANCE.md)
+- [Third-Party License Attributions](docs/LICENSE-THIRD-PARTY.md)
+- [Packaging & Release Overview](docs/PACKAGING-AND-RELEASE.md)
+
 ## License
 
 Most files are licensed under the terms of GNU GPL-2.0-only License; see LICENSE file for details. Some files may be licensed differently; check appropriate file headers for details.

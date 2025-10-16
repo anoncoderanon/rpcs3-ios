@@ -173,6 +173,14 @@ jobs:
           path: ${{ env.BUILD_ARTIFACTSTAGINGDIRECTORY }}
           compression-level: 0
 
+      - name: Upload debug symbols (dSYM)
+        uses: actions/upload-artifact@main
+        with:
+          name: RPCS3-dSYM for Mac (${{ matrix.name }})
+          path: ${{ env.BUILD_ARTIFACTSTAGINGDIRECTORY }}/*.dSYM.7z
+          if-no-files-found: ignore
+          compression-level: 0
+
       - name: Export Variables
         run: |
           while IFS='=' read -r key val; do
