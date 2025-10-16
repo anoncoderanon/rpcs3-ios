@@ -33,7 +33,7 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     endif()
 endif()
 
-if (NOT ANDROID)
+if (NOT ANDROID AND NOT RPCS3_PLATFORM_IOS)
     # Qt
     # finds Qt libraries and setups custom commands for MOC and UIC
     # Must be done here because generated MOC and UIC targets cant
@@ -44,13 +44,13 @@ endif()
 # subdirectories
 add_subdirectory(Emu)
 
-if (NOT ANDROID)
+if (NOT ANDROID AND NOT RPCS3_PLATFORM_IOS)
     add_subdirectory(rpcs3qt)
 endif()
 
 gen_git_version(${CMAKE_CURRENT_SOURCE_DIR})
 
-if (NOT ANDROID)
+if (NOT ANDROID AND NOT RPCS3_PLATFORM_IOS)
     # Build rpcs3_lib
     add_library(rpcs3_lib STATIC)
 
@@ -184,6 +184,22 @@ if (NOT ANDROID)
         install(DIRECTORY ../bin/test
             DESTINATION ${CMAKE_INSTALL_DATADIR}/rpcs3)
     endif()
+endif()
+
+if(RPCS3_PLATFORM_IOS)
+    add_executable(rpcs3_ios MACOSX_BUNDLE main_ios.mm)
+    set_target_properties(rpcs3_ios
+        PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Automatic"
+            XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "net.rpcs3.ios"
+            XCODE_ATTRIBUTE_ENABLE_BITCODE "YES"
+            XCODE_ATTRIBUTE_DEVELOPMENT_TEAM ""
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/rpcs3_ios.plist.in")
+    target_link_libraries(rpcs3_ios
+        PRIVATE
+            rpcs3_emu
+            "-framework Foundation"
+            "-framework UIKit")
 endif()
 
 # Unit tests
