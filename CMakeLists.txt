@@ -136,9 +136,17 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message( FATAL_ERROR "RPCS3 can only be compiled on 64-bit platforms." )
 endif()
 
-if(APPLE AND CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
-    include_directories(/opt/homebrew/include)
-    link_directories(/opt/homebrew/lib)
+if(APPLE)
+    if(CMAKE_OSX_ARCHITECTURES STREQUAL "arm64" AND NOT IOS)
+        include_directories(/opt/homebrew/include)
+        link_directories(/opt/homebrew/lib)
+    endif()
+    
+    # iOS detection
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(IOS TRUE)
+        add_compile_definitions(TARGET_OS_IPHONE=1)
+    endif()
 endif()
 
 if(MSVC)
