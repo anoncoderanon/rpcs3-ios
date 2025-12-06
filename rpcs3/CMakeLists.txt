@@ -20,6 +20,16 @@ elseif(NOT WIN32 AND NOT CMAKE_CXX_FLAGS MATCHES "LIBICONV_PLUG")
     list(APPEND ADDITIONAL_LIBS "iconv")
 endif()
 
+# iOS-specific configurations
+if(IOS)
+    # iOS doesn't use X11 or Wayland
+    # iOS uses UIKit for display management
+    add_compile_definitions(NO_X11=1)
+    add_compile_definitions(NO_WAYLAND=1)
+    # iOS uses Metal for graphics, but we can use MoltenVK for Vulkan
+    add_compile_definitions(USE_METAL=1)
+endif()
+
 if(UNIX AND NOT APPLE AND NOT ANDROID)
     add_compile_definitions(DATADIR="${CMAKE_INSTALL_FULL_DATADIR}/rpcs3")
     # Optionally enable X11 for window management
@@ -110,6 +120,16 @@ if (NOT ANDROID)
         add_executable(rpcs3 WIN32)
         target_sources(rpcs3 PRIVATE rpcs3.rc)
         target_compile_definitions(rpcs3 PRIVATE UNICODE _UNICODE)
+    elseif(IOS)
+        add_executable(rpcs3 MACOSX_BUNDLE)
+        # iOS bundle configuration
+        set_target_properties(rpcs3
+            PROPERTIES
+                MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/rpcs3_ios.plist.in"
+                MACOSX_BUNDLE_GUI_IDENTIFIER "com.rpcs3.rpcs3"
+                MACOSX_BUNDLE_BUNDLE_NAME "RPCS3"
+                MACOSX_BUNDLE_BUNDLE_VERSION "1.0"
+                MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0")
     elseif(APPLE)
         add_executable(rpcs3 MACOSX_BUNDLE)
         target_sources(rpcs3 PRIVATE rpcs3.icns update_helper.sh)
