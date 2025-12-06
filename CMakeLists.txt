@@ -136,9 +136,18 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message( FATAL_ERROR "RPCS3 can only be compiled on 64-bit platforms." )
 endif()
 
-if(APPLE AND CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
-    include_directories(/opt/homebrew/include)
-    link_directories(/opt/homebrew/lib)
+if(APPLE)
+    if(CMAKE_OSX_ARCHITECTURES STREQUAL "arm64" AND NOT IOS)
+        include_directories(/opt/homebrew/include)
+        link_directories(/opt/homebrew/lib)
+    endif()
+    
+    # iOS detection
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(IOS TRUE)
+        add_compile_definitions(TARGET_OS_IOS=1)
+        message(STATUS "Building for iOS")
+    endif()
 endif()
 
 if(MSVC)
@@ -171,6 +180,21 @@ if(LINUX)
     if(USE_GAMEMODE)
          add_compile_definitions(GAMEMODE_AVAILABLE)
     endif()
+endif()
+
+## iOS-specific settings
+if(IOS)
+    # Disable features not supported on iOS
+    set(USE_DISCORD_RPC OFF CACHE BOOL "Discord RPC not available on iOS" FORCE)
+    set(USE_GAMEMODE OFF CACHE BOOL "GameMode not available on iOS" FORCE)
+    set(USE_SDL OFF CACHE BOOL "SDL not needed on iOS (using native touch)" FORCE)
+    
+    # iOS requires specific frameworks
+    find_library(UIKIT_FRAMEWORK UIKit REQUIRED)
+    find_library(FOUNDATION_FRAMEWORK Foundation REQUIRED)
+    find_library(COREGRAPHICS_FRAMEWORK CoreGraphics REQUIRED)
+    find_library(METAL_FRAMEWORK Metal REQUIRED)
+    find_library(METALKIT_FRAMEWORK MetalKit REQUIRED)
 endif()
 
 # TODO: do real installation, including copying directory structure

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Allow JIT compilation -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    
+    <!-- Allow unsigned executable memory -->
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    
+    <!-- Disable executable page protection -->
+    <key>com.apple.security.cs.disable-executable-page-protection</key>
+    <true/>
+    
+    <!-- Allow debugging -->
+    <key>get-task-allow</key>
+    <true/>
+    
+    <!-- Increased memory limit (requires special entitlement) -->
+    <key>com.apple.developer.kernel.increased-memory-limit</key>
+    <true/>
+    
+    <!-- File provider domain -->
+    <key>com.apple.developer.fileprovider.testing-mode</key>
+    <true/>
+    
+    <!-- Network access -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    
+    <key>com.apple.security.network.server</key>
+    <true/>
+    
+    <!-- Audio background mode -->
+    <key>audio</key>
+    <true/>
+</dict>
+</plist>

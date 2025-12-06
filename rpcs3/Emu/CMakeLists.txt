@@ -85,6 +85,10 @@ if(APPLE)
     target_sources(rpcs3_emu PRIVATE
         ../../darwin/util/sysinfo_darwin.mm
     )
+    if(IOS)
+        # iOS-specific compile definitions
+        target_compile_definitions(rpcs3_emu PRIVATE RPCS3_PLATFORM_IOS=1)
+    endif()
 endif()
 
 target_include_directories(rpcs3_emu PUBLIC "${CMAKE_SOURCE_DIR}")
