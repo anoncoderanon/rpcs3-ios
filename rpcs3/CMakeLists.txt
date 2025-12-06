@@ -20,7 +20,7 @@ elseif(NOT WIN32 AND NOT CMAKE_CXX_FLAGS MATCHES "LIBICONV_PLUG")
     list(APPEND ADDITIONAL_LIBS "iconv")
 endif()
 
-if(UNIX AND NOT APPLE AND NOT ANDROID)
+if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT IOS)
     add_compile_definitions(DATADIR="${CMAKE_INSTALL_FULL_DATADIR}/rpcs3")
     # Optionally enable X11 for window management
     find_package(X11)
@@ -33,24 +33,31 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     endif()
 endif()
 
-if (NOT ANDROID)
+if (NOT ANDROID AND NOT IOS)
     # Qt
     # finds Qt libraries and setups custom commands for MOC and UIC
     # Must be done here because generated MOC and UIC targets cant
     # be found otherwise
     include(${CMAKE_SOURCE_DIR}/3rdparty/qt6.cmake)
+elseif(IOS)
+    # For iOS, we'll use a simplified UI or no UI
+    # Qt can be optionally used on iOS but with limitations
+    message(STATUS "iOS build: Qt UI may be limited or disabled")
 endif()
 
 # subdirectories
 add_subdirectory(Emu)
 
-if (NOT ANDROID)
+if (NOT ANDROID AND NOT IOS)
     add_subdirectory(rpcs3qt)
+elseif(IOS)
+    # iOS may use a different UI approach
+    message(STATUS "iOS: Using headless/alternative UI")
 endif()
 
 gen_git_version(${CMAKE_CURRENT_SOURCE_DIR})
 
-if (NOT ANDROID)
+if (NOT ANDROID AND NOT IOS)
     # Build rpcs3_lib
     add_library(rpcs3_lib STATIC)
 
@@ -80,11 +87,31 @@ if (NOT ANDROID)
             3rdparty::opencv
             3rdparty::fusion
             ${ADDITIONAL_LIBS})
+elseif(IOS)
+    # Build simplified rpcs3_lib for iOS (without Qt UI)
+    add_library(rpcs3_lib STATIC)
 
+    target_link_libraries(rpcs3_lib
+        PUBLIC
+            3rdparty::stblib
+            rpcs3_emu
+        PRIVATE
+            3rdparty::hidapi
+            3rdparty::libusb
+            3rdparty::wolfssl
+            3rdparty::libcurl
+            3rdparty::zlib
+            3rdparty::opencv
+            3rdparty::fusion
+            ${ADDITIONAL_LIBS})
+endif()
+
+# Common library configuration for platforms that build rpcs3_lib
+if(NOT ANDROID)
     # Unix display manager
     if(X11_FOUND)
         target_link_libraries(rpcs3_lib PRIVATE X11::X11)
-    elseif(USE_VULKAN AND UNIX AND NOT WAYLAND_FOUND AND NOT APPLE AND NOT ANDROID)
+    elseif(USE_VULKAN AND UNIX AND NOT WAYLAND_FOUND AND NOT APPLE AND NOT ANDROID AND NOT IOS)
         # Wayland has been checked in 3rdparty/CMakeLists.txt already.
         message(FATAL_ERROR "RPCS3 requires either X11 or Wayland (or both) for Vulkan.")
     endif()
@@ -110,13 +137,35 @@ if (NOT ANDROID)
         add_executable(rpcs3 WIN32)
         target_sources(rpcs3 PRIVATE rpcs3.rc)
         target_compile_definitions(rpcs3 PRIVATE UNICODE _UNICODE)
-    elseif(APPLE)
+    elseif(APPLE AND NOT IOS)
         add_executable(rpcs3 MACOSX_BUNDLE)
         target_sources(rpcs3 PRIVATE rpcs3.icns update_helper.sh)
         set_source_files_properties(update_helper.sh PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
         set_target_properties(rpcs3
             PROPERTIES
                 MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/rpcs3.plist.in")
+    elseif(IOS)
+        add_executable(rpcs3 MACOSX_BUNDLE)
+        target_sources(rpcs3 PRIVATE rpcs3.icns)
+        set_target_properties(rpcs3
+            PROPERTIES
+                MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/rpcs3_ios.plist.in"
+                MACOSX_BUNDLE_GUI_IDENTIFIER "com.rpcs3.rpcs3"
+                MACOSX_BUNDLE_BUNDLE_NAME "RPCS3"
+                XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.rpcs3.rpcs3"
+                XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+                XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "iPhone Developer"
+                XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/rpcs3_ios.entitlements"
+                XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
+                XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "15.0"
+        )
+        target_link_libraries(rpcs3 PRIVATE 
+            ${UIKIT_FRAMEWORK}
+            ${FOUNDATION_FRAMEWORK}
+            ${COREGRAPHICS_FRAMEWORK}
+            ${METAL_FRAMEWORK}
+            ${METALKIT_FRAMEWORK}
+        )
     else()
         add_executable(rpcs3)
     endif()
@@ -136,7 +185,7 @@ if (NOT ANDROID)
     endif()
 
     # Copy icons to executable directory
-    if(APPLE)
+    if(APPLE AND NOT IOS)
         if (CMAKE_BUILD_TYPE MATCHES "Debug" OR CMAKE_BUILD_TYPE MATCHES "RelWithDebInfo")
             set(QT_DEPLOY_FLAGS "-no-strip")
         else()
@@ -148,6 +197,11 @@ if (NOT ANDROID)
             COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/bin/Icons $<TARGET_FILE_DIR:rpcs3>/../Resources/Icons
             COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/bin/GuiConfigs $<TARGET_FILE_DIR:rpcs3>/../Resources/GuiConfigs
             COMMAND "${MACDEPLOYQT_EXECUTABLE}" "${PROJECT_BINARY_DIR}/bin/rpcs3.app" "${QT_DEPLOY_FLAGS}")
+    elseif(IOS)
+        add_custom_command(TARGET rpcs3 POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/rpcs3.icns $<TARGET_FILE_DIR:rpcs3>/../Resources/rpcs3.icns
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/bin/Icons $<TARGET_FILE_DIR:rpcs3>/../Resources/Icons
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/bin/GuiConfigs $<TARGET_FILE_DIR:rpcs3>/../Resources/GuiConfigs)
     elseif(UNIX)
         add_custom_command(TARGET rpcs3 POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/bin/Icons $<TARGET_FILE_DIR:rpcs3>/Icons
